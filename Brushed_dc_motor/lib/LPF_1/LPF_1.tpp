@@ -1,19 +1,19 @@
 #include "LPF_1.h"
 
 template <typename T>
-filter::low_pass::LPF_1<T>::LPF_1()
+LPF_1<T>::LPF_1()
 {
 	reset();
 }
 
 template <typename T>
-void filter::low_pass::LPF_1<T>::config(T fc_, T dt_)
+void LPF_1<T>::config(T fc_, T dt_)
 {
 	set_param(fc_, dt_);
 }
 
 template <typename T>
-void filter::low_pass::LPF_1<T>::set_param(T fc_, T dt_)
+void LPF_1<T>::set_param(T fc_, T dt_)
 {
 	fc = fc_;
 	dt = dt_;
@@ -22,7 +22,7 @@ void filter::low_pass::LPF_1<T>::set_param(T fc_, T dt_)
 }
 
 template <typename T>
-T filter::low_pass::LPF_1<T>::update(T x_k)
+T LPF_1<T>::update(T x_k)
 {
 	T y_k = 0.0;
 
@@ -40,20 +40,20 @@ T filter::low_pass::LPF_1<T>::update(T x_k)
 }
 
 template <typename T>
-void filter::low_pass::LPF_1<T>::reset()
+void LPF_1<T>::reset()
 {
 	y_k_1 = 0.0;
 	start = false;
 }
 
 template <typename T>
-void filter::low_pass::LPF_1<T>::set_fc(T fc_)
+void LPF_1<T>::set_fc(T fc_)
 {
 	set_param(fc_, dt);
 }
 
 template <typename T>
-void filter::low_pass::LPF_1<T>::set_tau(T tau_)
+void LPF_1<T>::set_tau(T tau_)
 {
 	tau = tau_;
 	fc = 1.0 / (6.28318530717958647692528676655900576 * tau);
@@ -61,13 +61,13 @@ void filter::low_pass::LPF_1<T>::set_tau(T tau_)
 }
 
 template <typename T>
-void filter::low_pass::LPF_1<T>::set_dt(T dt_)
+void LPF_1<T>::set_dt(T dt_)
 {
 	set_param(fc, dt_);
 }
 
 template <typename T>
-void filter::low_pass::LPF_1<T>::set_alpha(T alpha_)
+void LPF_1<T>::set_alpha(T alpha_)
 {
 	alpha = alpha_;
 	tau = ((1.0 - alpha) * dt) / alpha;
@@ -75,31 +75,31 @@ void filter::low_pass::LPF_1<T>::set_alpha(T alpha_)
 }
 
 template <typename T>
-T filter::low_pass::LPF_1<T>::get_fc()
+T LPF_1<T>::get_fc()
 {
 	return fc;
 }
 
 template <typename T>
-T filter::low_pass::LPF_1<T>::get_tau()
+T LPF_1<T>::get_tau()
 {
 	return tau;
 }
 
 template <typename T>
-T filter::low_pass::LPF_1<T>::get_dt()
+T LPF_1<T>::get_dt()
 {
 	return dt;
 }
 
 template <typename T>
-T filter::low_pass::LPF_1<T>::get_alpha()
+T LPF_1<T>::get_alpha()
 {
 	return alpha;
 }
 
 template <typename T>
-T filter::low_pass::LPF_1<T>::get_fs()
+T LPF_1<T>::get_fs()
 {
    return 1.0 / dt;
 }
