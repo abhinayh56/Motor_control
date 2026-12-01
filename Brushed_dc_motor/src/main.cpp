@@ -2,6 +2,7 @@
 #include "L293D.h"
 #include "L298N.h"
 #include "TB6612FNG.h"
+#include "Cytron_MDD10A.h"
 #include "Quadrature_enc.h"
 #include "LPF_1.h"
 #include "PID_P.h"
