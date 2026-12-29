@@ -51,6 +51,7 @@ void TB6612FNG::configMotorB(uint8_t pinPWM_B, uint8_t pinINB_1, uint8_t pinINB_
 
 void TB6612FNG::init()
 {
+  pinMode(m_pinStandby, OUTPUT);
   digitalWrite(m_pinStandby, HIGH);
 }
 
