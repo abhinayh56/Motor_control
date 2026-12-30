@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "Timer_utils.h"
 #include "L293D.h"
 #include "L298N.h"
@@ -12,28 +13,28 @@
 Timer_utils<double> timer(MAIN_LOOP_FREQ);
 
 TB6612FNG<double> motorDriver;
-Quadrature_enc<double> encoderMotorA;
-Quadrature_enc<double> encoderMotorB;
+Quadrature_enc<double> encoderMotor_1;
+Quadrature_enc<double> encoderMotor_2;
 
-LPF_1<double> lpf_wMotorA;
-LPF_1<double> lpf_wMotorB;
-PID_P<double> controllerMotorA;
-PID_P<double> controllerMotorB;
+LPF_1<double> lpf_wMotor_1;
+LPF_1<double> lpf_wMotor_2;
+PID_P<double> controllerMotor_1;
+PID_P<double> controllerMotor_2;
 
-double actual_W_motorA_raw  = 0.0;
-double actual_W_motorB_raw  = 0.0;
-double actual_W_motorA_filt = 0.0;
-double actual_W_motorB_filt = 0.0;
+double actual_W_motor_1_raw  = 0.0;
+double actual_W_motor_2_raw  = 0.0;
+double actual_W_motor_1_filt = 0.0;
+double actual_W_motor_2_filt = 0.0;
 
-double target_W_motorA = 0.0;
-double target_W_motorB = 0.0;
+double target_W_motor_1 = 0.0;
+double target_W_motor_2 = 0.0;
 
 double Kp = 1.88;
 double Ki = 14.0;
 double Kd = 0.005;
 double fc = 5.0;
-double u_motorA = 0;
-double u_motorB = 0;
+double u_motor_1 = 0;
+double u_motor_2 = 0;
 
 void setup()
 {
@@ -52,46 +53,46 @@ void setup()
   motorDriver.enableMotorA();
   motorDriver.enableMotorB();
 
-  encoderMotorA.config(5800, 2, 3, []() { encoderMotorA.isrFunction(); }, true);
-  encoderMotorB.config(5800, 18, 19, []() { encoderMotorB.isrFunction(); }, true);
-  encoderMotorA.init();
-  encoderMotorB.init();
+  encoderMotor_1.config(5800, 2, 3, []() { encoderMotor_1.isrFunction(); }, true);
+  encoderMotor_2.config(5800, 18, 19, []() { encoderMotor_2.isrFunction(); }, true);
+  encoderMotor_1.init();
+  encoderMotor_2.init();
 
-  lpf_wMotorA.config(fc, 1.0/MAIN_LOOP_FREQ);
-  lpf_wMotorB.config(fc, 1.0/MAIN_LOOP_FREQ);
+  lpf_wMotor_1.config(fc, 1.0/MAIN_LOOP_FREQ);
+  lpf_wMotor_2.config(fc, 1.0/MAIN_LOOP_FREQ);
 
-  controllerMotorA.init(1.0/MAIN_LOOP_FREQ, Kp, Ki, Kd, 9.4, 12.0, false);
-  controllerMotorB.init(1.0/MAIN_LOOP_FREQ, Kp, Ki, Kd, 9.4, 12.0, false);
+  controllerMotor_1.init(1.0/MAIN_LOOP_FREQ, Kp, Ki, Kd, 9.4, 12.0, false);
+  controllerMotor_2.init(1.0/MAIN_LOOP_FREQ, Kp, Ki, Kd, 9.4, 12.0, false);
 }
 
 void loop()
 {
-  encoderMotorA.update();
-  encoderMotorB.update();
+  encoderMotor_1.update();
+  encoderMotor_2.update();
 
-  actual_W_motorA_raw = encoderMotorA.getAngularSpeed();
-  actual_W_motorB_raw = encoderMotorB.getAngularSpeed();
+  actual_W_motor_1_raw = encoderMotor_1.getAngularSpeed();
+  actual_W_motor_2_raw = encoderMotor_2.getAngularSpeed();
 
-  actual_W_motorA_filt = lpf_wMotorA.update(actual_W_motorA_raw);
-  actual_W_motorB_filt = lpf_wMotorB.update(actual_W_motorB_raw);
+  actual_W_motor_1_filt = lpf_wMotor_1.update(actual_W_motor_1_raw);
+  actual_W_motor_2_filt = lpf_wMotor_2.update(actual_W_motor_2_raw);
   
   while (Serial.available() > 0)
   {
-    target_W_motorA = Serial.readString().toDouble() * DEG_TO_RAD;
-    target_W_motorB = target_W_motorA;
+    target_W_motor_1 = Serial.readString().toDouble() * DEG_TO_RAD;
+    target_W_motor_2 = target_W_motor_1;
   }
   
-  u_motorA = 0*controllerMotorA.update(target_W_motorA, actual_W_motorA_filt);
-  u_motorB = controllerMotorB.update(target_W_motorB, actual_W_motorB_filt);
+  u_motor_1 = 0*controllerMotor_1.update(target_W_motor_1, actual_W_motor_1_filt);
+  u_motor_2 = controllerMotor_2.update(target_W_motor_2, actual_W_motor_2_filt);
 
-  motorDriver.commandMotorA(u_motorA);
-  motorDriver.commandMotorB(u_motorB);
+  motorDriver.commandMotorA(u_motor_1);
+  motorDriver.commandMotorB(u_motor_2);
 
-  Serial.print(target_W_motorB * RAD_TO_DEG);
+  Serial.print(target_W_motor_2 * RAD_TO_DEG);
   Serial.print(",");
-  Serial.print(actual_W_motorB_filt * RAD_TO_DEG);
+  Serial.print(actual_W_motor_2_filt * RAD_TO_DEG);
   Serial.print(",");
-  Serial.print(u_motorB);
+  Serial.print(u_motor_2);
   Serial.print(",");
   Serial.println(0);
 
