@@ -23,7 +23,7 @@ template <typename T>
 void Quadrature_enc_t41<T>::update()
 {
     m_count = m_encoder.read() * (m_reverse ? -1 : 1);
-    m_angle = static_cast<T>(m_count) / static_cast<T>(m_cprOutput) * 2.0 * M_PI;
+    m_angle = static_cast<T>(m_count) / static_cast<T>(m_cprOutput) * 2.0 * 3.1415926535897932384626433832795;
 }
 
 template <typename T>

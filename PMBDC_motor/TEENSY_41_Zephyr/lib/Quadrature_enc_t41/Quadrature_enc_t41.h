@@ -2,7 +2,7 @@
 #define QUADRATURE_ENC_T41_H
 
 #include <stdint.h>
-#include "QuadEncoder.h"
+#include "../QuadEncoder/QuadEncoder.h"
 
 template <typename T>
 class Quadrature_enc_t41
