@@ -1,4 +1,5 @@
-#include "TB6612FNG.h"
+#ifndef TB6612FNG_TPP
+#define TB6612FNG_TPP
 
 template <typename T>
 TB6612FNG<T>::TB6612FNG()
@@ -6,155 +7,194 @@ TB6612FNG<T>::TB6612FNG()
 }
 
 template <typename T>
-TB6612FNG<T>::~TB6612FNG()
+void TB6612FNG<T>::config(const struct gpio_dt_spec &standby, T voltInDriver)
 {
-}
-
-template <typename T>
-void TB6612FNG<T>::config(uint8_t pinStandby, T voltInDriver, uint16_t pwmMax)
-{
-  m_pinStandby = pinStandby;
+  m_standby = standby;
   m_voltInDriver = voltInDriver;
-  m_pwmMax = pwmMax;
 }
 
 template <typename T>
-void TB6612FNG<T>::configMotorA(uint8_t pinPWM_A, uint8_t pinINA_1, uint8_t pinINA_2, bool reverse)
+void TB6612FNG<T>::configMotorA(const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2, bool reverse)
 {
-  m_pinPWM_A = pinPWM_A;
+  m_pwmA = pwm;
+  m_inA1 = in1;
+  m_inA2 = in2;
   m_reverseMotorA = reverse;
-  m_pinINA_1 = pinINA_1;
-  m_pinINA_2 = pinINA_2;
 }
 
 template <typename T>
-void TB6612FNG<T>::configMotorB(uint8_t pinPWM_B, uint8_t pinINB_1, uint8_t pinINB_2, bool reverse)
+void TB6612FNG<T>::configMotorB(const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2, bool reverse)
 {
-  m_pinPWM_B = pinPWM_B;
+  m_pwmB = pwm;
+  m_inB1 = in1;
+  m_inB2 = in2;
   m_reverseMotorB = reverse;
-  m_pinINB_1 = pinINB_1;
-  m_pinINB_2 = pinINB_2;
 }
 
 template <typename T>
-void TB6612FNG<T>::init()
+int TB6612FNG<T>::init()
 {
-  pinMode(m_pinStandby, OUTPUT);
-  digitalWrite(m_pinStandby, HIGH);
+  if (!gpio_is_ready_dt(&m_standby))
+    return -ENODEV;
+
+  int ret = gpio_pin_configure_dt(&m_standby, GPIO_OUTPUT_INACTIVE);
+  if (ret < 0)
+    return ret;
+
+  return 0;
 }
 
 template <typename T>
-void TB6612FNG<T>::initMotorA()
+int TB6612FNG<T>::initMotorA()
 {
-  pinMode(m_pinPWM_A, OUTPUT);
-  pinMode(m_pinINA_1, OUTPUT);
-  pinMode(m_pinINA_2, OUTPUT);
+  if (!pwm_is_ready_dt(&m_pwmA) || !gpio_is_ready_dt(&m_inA1) || !gpio_is_ready_dt(&m_inA2))
+  {
+    return -ENODEV;
+  }
+
+  int ret = gpio_pin_configure_dt(&m_inA1, GPIO_OUTPUT_INACTIVE);
+  if (ret < 0)
+    return ret;
+
+  ret = gpio_pin_configure_dt(&m_inA2, GPIO_OUTPUT_INACTIVE);
+  if (ret < 0)
+    return ret;
+
+  return pwm_set_pulse_dt(&m_pwmA, 0);
 }
 
 template <typename T>
-void TB6612FNG<T>::initMotorB()
+int TB6612FNG<T>::initMotorB()
 {
-  pinMode(m_pinPWM_B, OUTPUT);
-  pinMode(m_pinINB_1, OUTPUT);
-  pinMode(m_pinINB_2, OUTPUT);
+  if (!pwm_is_ready_dt(&m_pwmB) || !gpio_is_ready_dt(&m_inB1) || !gpio_is_ready_dt(&m_inB2))
+  {
+    return -ENODEV;
+  }
+
+  int ret = gpio_pin_configure_dt(&m_inB1, GPIO_OUTPUT_INACTIVE);
+  if (ret < 0)
+    return ret;
+
+  ret = gpio_pin_configure_dt(&m_inB2, GPIO_OUTPUT_INACTIVE);
+  if (ret < 0)
+    return ret;
+
+  return pwm_set_pulse_dt(&m_pwmB, 0);
+}
+
+template <typename T>
+void TB6612FNG<T>::stopMotor(const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2)
+{
+  gpio_pin_set_dt(&in1, 0);
+  gpio_pin_set_dt(&in2, 0);
+  pwm_set_pulse_dt(&pwm, 0);
 }
 
 template <typename T>
 void TB6612FNG<T>::disableMotorA()
 {
-  digitalWrite(m_pinINA_1, LOW);
-  digitalWrite(m_pinINA_2, LOW);
-  analogWrite(m_pinPWM_A, 0);
+  stopMotor(m_pwmA, m_inA1, m_inA2);
 }
 
 template <typename T>
 void TB6612FNG<T>::disableMotorB()
 {
-  digitalWrite(m_pinINB_1, LOW);
-  digitalWrite(m_pinINB_2, LOW);
-  analogWrite(m_pinPWM_B, 0);
+  stopMotor(m_pwmB, m_inB1, m_inB2);
 }
 
 template <typename T>
 void TB6612FNG<T>::enableMotorA()
 {
-  digitalWrite(m_pinINA_1, HIGH);
-  digitalWrite(m_pinINA_2, LOW);
-  analogWrite(m_pinPWM_A, 0);
+  gpio_pin_set_dt(&m_inA1, 1);
+  gpio_pin_set_dt(&m_inA2, 0);
+  pwm_set_pulse_dt(&m_pwmA, 0);
 }
 
 template <typename T>
 void TB6612FNG<T>::enableMotorB()
 {
-  digitalWrite(m_pinINB_1, HIGH);
-  digitalWrite(m_pinINB_2, LOW);
-  analogWrite(m_pinPWM_B, 0);
+  gpio_pin_set_dt(&m_inB1, 1);
+  gpio_pin_set_dt(&m_inB2, 0);
+  pwm_set_pulse_dt(&m_pwmB, 0);
+}
+
+template <typename T>
+void TB6612FNG<T>::commandMotor( const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2, T voltage, bool reverse)
+{
+  if (m_voltInDriver <= static_cast<T>(0))
+    return;
+
+  if (reverse)
+    voltage = -voltage;
+
+  // Limit the requested voltage.
+  if (voltage > m_voltInDriver)
+    voltage = m_voltInDriver;
+
+  if (voltage < -m_voltInDriver)
+    voltage = -m_voltInDriver;
+
+  // Set motor direction.
+  if (voltage < static_cast<T>(0))
+  {
+    gpio_pin_set_dt(&in1, 1);
+    gpio_pin_set_dt(&in2, 0);
+
+    voltage = -voltage;
+  }
+  else if (voltage > static_cast<T>(0))
+  {
+    gpio_pin_set_dt(&in1, 0);
+    gpio_pin_set_dt(&in2, 1);
+  }
+  else
+  {
+    gpio_pin_set_dt(&in1, 0);
+    gpio_pin_set_dt(&in2, 0);
+    pwm_set_pulse_dt(&pwm, 0);
+    return;
+  }
+
+  // Convert requested voltage to PWM pulse width.
+  uint32_t pulse = static_cast<uint32_t>(
+      (static_cast<double>(voltage) /
+       static_cast<double>(m_voltInDriver)) *
+      static_cast<double>(pwm.period));
+
+  if (pulse > pwm.period)
+    pulse = pwm.period;
+
+  pwm_set_pulse_dt(&pwm, pulse);
 }
 
 template <typename T>
 void TB6612FNG<T>::commandMotorA(T voltInMotorA)
 {
-  voltInMotorA = voltInMotorA * ((m_reverseMotorA == true) ? -1 : 1);
-  voltInMotorA = constrain(voltInMotorA, -m_voltInDriver, m_voltInDriver);
-
-  if(voltInMotorA < 0)
-  {
-    voltInMotorA = -voltInMotorA;
-    digitalWrite(m_pinINA_1, HIGH);
-    digitalWrite(m_pinINA_2, LOW);
-  }
-  else
-  {
-    digitalWrite(m_pinINA_1, LOW);
-    digitalWrite(m_pinINA_2, HIGH);
-  }
-
-  analogWrite(m_pinPWM_A, constrain(static_cast<int>(voltInMotorA * static_cast<T>(m_pwmMax) / m_voltInDriver), static_cast<int>(0), static_cast<int>(m_pwmMax)));
+  commandMotor(m_pwmA, m_inA1, m_inA2, voltInMotorA, m_reverseMotorA);
 }
 
 template <typename T>
 void TB6612FNG<T>::commandMotorB(T voltInMotorB)
 {
-  voltInMotorB = voltInMotorB * ((m_reverseMotorB == true) ? -1 : 1);
-  voltInMotorB = constrain(voltInMotorB, -m_voltInDriver, m_voltInDriver);
-
-  if(voltInMotorB < 0)
-  {
-    voltInMotorB = -voltInMotorB;
-    digitalWrite(m_pinINB_1, HIGH);
-    digitalWrite(m_pinINB_2, LOW);
-  }
-  else
-  {
-    digitalWrite(m_pinINB_1, LOW);
-    digitalWrite(m_pinINB_2, HIGH);
-  }
-  
-  analogWrite(m_pinPWM_B, constrain(static_cast<int>(voltInMotorB * static_cast<T>(m_pwmMax) / m_voltInDriver), static_cast<int>(0), static_cast<int>(m_pwmMax)));
+  commandMotor(m_pwmB, m_inB1, m_inB2, voltInMotorB, m_reverseMotorB);
 }
 
 template <typename T>
 void TB6612FNG<T>::eStopDrive()
 {
-  digitalWrite(m_pinStandby, LOW);
+  gpio_pin_set_dt(&m_standby, 0);
 
-  digitalWrite(m_pinINA_1, LOW);
-  digitalWrite(m_pinINA_2, LOW);
-  analogWrite(m_pinPWM_A, 0);
-  digitalWrite(m_pinINB_1, LOW);
-  digitalWrite(m_pinINB_2, LOW);
-  analogWrite(m_pinPWM_B, 0);
+  disableMotorA();
+  disableMotorB();
 }
 
 template <typename T>
 void TB6612FNG<T>::enableDrive()
 {
-  digitalWrite(m_pinStandby, HIGH);
+  disableMotorA();
+  disableMotorB();
 
-  digitalWrite(m_pinINA_1, LOW);
-  digitalWrite(m_pinINA_2, LOW);
-  analogWrite(m_pinPWM_A, 0);
-  digitalWrite(m_pinINB_1, LOW);
-  digitalWrite(m_pinINB_2, LOW);
-  analogWrite(m_pinPWM_B, 0);
+  gpio_pin_set_dt(&m_standby, 1);
 }
+
+#endif

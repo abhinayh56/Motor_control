@@ -1,8 +1,10 @@
 #ifndef TB6612FNG_H
 #define TB6612FNG_H
 
-#include <Arduino.h>
 #include <stdint.h>
+#include <zephyr/device.h>
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/pwm.h>
 
 template <typename T>
 class TB6612FNG
@@ -10,55 +12,54 @@ class TB6612FNG
 public:
   TB6612FNG();
 
-  ~TB6612FNG();
+  ~TB6612FNG() = default;
 
-  void config(uint8_t pinStandby, T voltInDriver, uint16_t pwmMax);
+  void config(const struct gpio_dt_spec &standby, T voltInDriver);
 
-  void configMotorA(uint8_t pinPWM_A, uint8_t pinINA_1, uint8_t pinINA_2, bool reverse);
+  void configMotorA(const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2, bool reverse);
 
-  void configMotorB(uint8_t pinPWM_B, uint8_t pinINB_1, uint8_t pinINB_2, bool reverse);
+  void configMotorB(const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2, bool reverse);
 
-  void init();
+  int init();
 
-  void initMotorA();
-
-  void initMotorB();
+  int initMotorA();
+  
+  int initMotorB();
 
   void disableMotorA();
-
   void disableMotorB();
 
   void enableMotorA();
-
   void enableMotorB();
 
   void commandMotorA(T voltInMotorA);
-
   void commandMotorB(T voltInMotorB);
 
   void eStopDrive();
-
   void enableDrive();
 
 private:
-  uint8_t m_pinPWM_A;
-  uint8_t m_pinINA_1;
-  uint8_t m_pinINA_2;
+  void commandMotor(const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2, T voltage, bool reverse);
 
-  uint8_t m_pinPWM_B;
-  uint8_t m_pinINB_1;
-  uint8_t m_pinINB_2;
+  void stopMotor(const struct pwm_dt_spec &pwm, const struct gpio_dt_spec &in1, const struct gpio_dt_spec &in2);
 
-  uint8_t m_pinStandby;
+private:
+  struct gpio_dt_spec m_standby{};
 
-  bool m_reverseMotorA;
-  bool m_reverseMotorB;
+  struct pwm_dt_spec m_pwmA{};
+  struct gpio_dt_spec m_inA1{};
+  struct gpio_dt_spec m_inA2{};
 
-  T m_voltInDriver;
+  struct pwm_dt_spec m_pwmB{};
+  struct gpio_dt_spec m_inB1{};
+  struct gpio_dt_spec m_inB2{};
 
-  uint16_t m_pwmMax;
+  bool m_reverseMotorA = false;
+  bool m_reverseMotorB = false;
+
+  T m_voltInDriver{};
 };
 
 #include "TB6612FNG.tpp"
 
-#endif  // TB6612FNG_H
+#endif
